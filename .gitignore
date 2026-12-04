@@ -1,0 +1,11 @@
+# Local Netlify folder
+.netlify
+.netlify-local
+
+# Private environment secrets
+.env
+.env.*
+!.env.example
+
+# Installed dependencies
+node_modules/
