@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { json, normalizePhone, orderStore, parseBody, publicOrder, validateOrder } from './lib.mjs';
 
-export default async event => {
-  if (event.httpMethod === 'POST') {
-    const checked = validateOrder(parseBody(event));
+export default async request => {
+  if (request.method === 'POST') {
+    const checked = validateOrder(await parseBody(request));
     if (checked.error) return json(400, { error: checked.error });
     const orderId = `BB-${randomBytes(4).toString('hex').toUpperCase()}`;
     const timestamp = new Date().toISOString();
@@ -16,9 +16,10 @@ export default async event => {
     return json(201, { orderId, total: order.total, status: order.status });
   }
 
-  if (event.httpMethod === 'GET') {
-    const orderId = String(event.queryStringParameters?.id || '').toUpperCase().trim();
-    const phone = normalizePhone(event.queryStringParameters?.phone);
+  if (request.method === 'GET') {
+    const params = new URL(request.url).searchParams;
+    const orderId = String(params.get('id') || '').toUpperCase().trim();
+    const phone = normalizePhone(params.get('phone'));
     if (!/^BB-[A-F0-9]{8}$/.test(orderId) || !phone) {
       return json(400, { error: 'Enter your order code and mobile number.' });
     }

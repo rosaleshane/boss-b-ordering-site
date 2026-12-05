@@ -23,13 +23,12 @@ const STATUS_MESSAGES = Object.freeze({
 
 export const orderStore = () => getStore({ name: 'bossb-orders', consistency: 'strong' });
 export const sessionStore = () => getStore({ name: 'bossb-sessions', consistency: 'strong' });
-export const json = (statusCode, data, headers = {}) => ({
-  statusCode,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers },
-  body: JSON.stringify(data)
+export const json = (statusCode, data, headers = {}) => new Response(JSON.stringify(data), {
+  status: statusCode,
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers }
 });
-export const parseBody = event => {
-  try { return JSON.parse(event.body || '{}'); } catch { return null; }
+export const parseBody = async request => {
+  try { return await request.json(); } catch { return null; }
 };
 export const cleanText = (value, maxLength) => typeof value === 'string'
   ? value.trim().replace(/[<>\u0000-\u001f]/g, '').slice(0, maxLength)
@@ -44,15 +43,15 @@ export const newToken = () => randomBytes(32).toString('base64url');
 export const sessionHash = token => createHmac('sha256', process.env.SESSION_SECRET || 'unconfigured')
   .update(token).digest('hex');
 
-export function cookieValue(event, name) {
-  const cookie = event.headers?.cookie || event.headers?.Cookie || '';
+export function cookieValue(request, name) {
+  const cookie = request.headers.get('cookie') || '';
   return cookie.split(';').map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1) || '';
 }
 
-export async function requireAdmin(event) {
+export async function requireAdmin(request) {
   if (!process.env.SESSION_SECRET || !process.env.ADMIN_PASSWORD) return false;
   let token;
-  try { token = decodeURIComponent(cookieValue(event, 'bossb_admin')); } catch { return false; }
+  try { token = decodeURIComponent(cookieValue(request, 'bossb_admin')); } catch { return false; }
   if (!token) return false;
   const session = await sessionStore().get(sessionHash(token), { type: 'json' }).catch(() => null);
   return Boolean(session && session.expiresAt > Date.now());

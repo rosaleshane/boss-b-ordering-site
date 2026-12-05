@@ -1,9 +1,9 @@
 import { json, orderStore, parseBody, requireAdmin, STATUSES } from './lib.mjs';
 
-export default async event => {
-  if (!await requireAdmin(event)) return json(401, { error: 'Owner login required.' });
+export default async request => {
+  if (!await requireAdmin(request)) return json(401, { error: 'Owner login required.' });
 
-  if (event.httpMethod === 'GET') {
+  if (request.method === 'GET') {
     const store = orderStore();
     const { blobs = [] } = await store.list();
     const orders = [];
@@ -15,8 +15,8 @@ export default async event => {
     return json(200, { orders });
   }
 
-  if (event.httpMethod === 'PATCH') {
-    const body = parseBody(event);
+  if (request.method === 'PATCH') {
+    const body = await parseBody(request);
     const orderId = String(body?.orderId || '').toUpperCase();
     if (!/^BB-[A-F0-9]{8}$/.test(orderId) || !Object.hasOwn(STATUSES, body?.status)) {
       return json(400, { error: 'Choose a valid order and status.' });
